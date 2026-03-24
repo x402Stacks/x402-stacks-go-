@@ -1,4 +1,4 @@
-module github.com/x402-stacks/x402-stacks-go/v2
+module github.com/x402Stacks/x402-stacks-go/v2
 
 go 1.25.0
 

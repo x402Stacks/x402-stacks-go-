@@ -5,8 +5,8 @@ import (
 	"os"
 
 	"github.com/gin-gonic/gin"
-	"github.com/x402-stacks/x402-stacks-go/v2/server"
-	"github.com/x402-stacks/x402-stacks-go/v2/types"
+	"github.com/x402Stacks/x402-stacks-go/v2/server"
+	"github.com/x402Stacks/x402-stacks-go/v2/types"
 )
 
 func main() {

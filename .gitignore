@@ -22,6 +22,9 @@
 *.swp
 *.swo
 
+# Plans
+docs/plans/
+
 # OS
 .DS_Store
 Thumbs.db

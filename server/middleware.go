@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/x402-stacks/x402-stacks-go/v2/facilitator"
-	"github.com/x402-stacks/x402-stacks-go/v2/types"
+	"github.com/x402Stacks/x402-stacks-go/v2/facilitator"
+	"github.com/x402Stacks/x402-stacks-go/v2/types"
 )
 
 // contextKey is a private type used for storing payment data in request context.

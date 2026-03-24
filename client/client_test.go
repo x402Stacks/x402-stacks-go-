@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/x402-stacks/x402-stacks-go/v2/types"
+	"github.com/x402Stacks/x402-stacks-go/v2/types"
 )
 
 func TestPrivateKeyToAccount(t *testing.T) {

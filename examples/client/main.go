@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/x402-stacks/x402-stacks-go/v2/client"
-	"github.com/x402-stacks/x402-stacks-go/v2/types"
+	"github.com/x402Stacks/x402-stacks-go/v2/client"
+	"github.com/x402Stacks/x402-stacks-go/v2/types"
 )
 
 func main() {

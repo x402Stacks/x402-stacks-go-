@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/x402-stacks/x402-stacks-go/v2/types"
+	"github.com/x402Stacks/x402-stacks-go/v2/types"
 )
 
 // SupportedKind describes a payment scheme/network combination the facilitator supports.

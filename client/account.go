@@ -3,8 +3,8 @@
 package client
 
 import (
-	"github.com/x402-stacks/x402-stacks-go/v2/stackstx"
-	"github.com/x402-stacks/x402-stacks-go/v2/types"
+	"github.com/x402Stacks/x402-stacks-go/v2/stackstx"
+	"github.com/x402Stacks/x402-stacks-go/v2/types"
 )
 
 // StacksAccount holds the credentials and network configuration needed
