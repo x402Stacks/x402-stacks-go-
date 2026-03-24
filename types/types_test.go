@@ -31,8 +31,8 @@ func TestPaymentRequirementsMarshal(t *testing.T) {
 	if decoded["network"] != NetworkTestnet {
 		t.Errorf("expected network=%s, got %v", NetworkTestnet, decoded["network"])
 	}
-	if decoded["maxAmountRequired"] != "1000" {
-		t.Errorf("expected maxAmountRequired=1000, got %v", decoded["maxAmountRequired"])
+	if decoded["amount"] != "1000" {
+		t.Errorf("expected amount=1000, got %v", decoded["amount"])
 	}
 	if decoded["payTo"] != "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM" {
 		t.Errorf("expected payTo address, got %v", decoded["payTo"])
@@ -43,7 +43,7 @@ func TestPaymentRequirementsUnmarshal(t *testing.T) {
 	raw := `{
 		"scheme": "exact",
 		"network": "stacks:2147483648",
-		"maxAmountRequired": "1000",
+		"amount": "1000",
 		"asset": "STX",
 		"payTo": "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM",
 		"maxTimeoutSeconds": 300

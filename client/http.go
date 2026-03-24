@@ -57,14 +57,19 @@ func (t *PaymentTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		return resp, nil
 	}
 
-	// Build the payment payload.
+	// Build the payment payload (matches Python SDK's PaymentPayloadV2 format).
+	accepted := types.PaymentRequirements{
+		Scheme:            option.Scheme,
+		Network:           option.Network,
+		Amount:            option.Amount,
+		Asset:             option.Asset,
+		PayTo:             option.PayTo,
+		MaxTimeoutSeconds: option.MaxTimeoutSeconds,
+	}
 	payload := &types.PaymentPayload{
 		X402Version: 2,
-		Scheme:      option.Scheme,
-		Network:     option.Network,
 		Payload:     types.StacksPayload{Transaction: txHex},
-		Resource:    option.Resource,
-		Accepted:    *option,
+		Accepted:    accepted,
 	}
 
 	encoded, err := encodePaymentPayload(payload)

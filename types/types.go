@@ -60,7 +60,7 @@ type ResourceInfo struct {
 type PaymentRequirements struct {
 	Scheme            string         `json:"scheme"`
 	Network           string         `json:"network"`
-	Amount            string         `json:"maxAmountRequired"`
+	Amount            string         `json:"amount"`
 	Asset             string         `json:"asset"`
 	PayTo             string         `json:"payTo"`
 	MaxTimeoutSeconds int            `json:"maxTimeoutSeconds"`

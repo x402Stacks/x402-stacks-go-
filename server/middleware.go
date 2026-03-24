@@ -67,7 +67,8 @@ func PaymentMiddleware(cfg Config) func(http.Handler) http.Handler {
 				scheme = "exact"
 			}
 
-			// Build payment requirements
+			// Build payment requirements (core fields only — no resource/description/mimeType
+			// which are only used in the 402 response, not sent to the facilitator)
 			requirements := types.PaymentRequirements{
 				Scheme:            scheme,
 				Network:           cfg.Network,
@@ -75,15 +76,12 @@ func PaymentMiddleware(cfg Config) func(http.Handler) http.Handler {
 				Asset:             routeCfg.Asset,
 				PayTo:             routeCfg.PayTo,
 				MaxTimeoutSeconds: int(cfg.Timeout.Seconds()),
-				Resource:          r.URL.Path,
-				Description:       routeCfg.Description,
-				MimeType:          routeCfg.MimeType,
 			}
 
 			// 3. Check for payment-signature header
 			sigHeader := r.Header.Get(types.HeaderPaymentSignature)
 			if sigHeader == "" {
-				writePaymentRequired(w, r, requirements)
+				writePaymentRequired(w, r, requirements, routeCfg)
 				return
 			}
 
@@ -126,7 +124,7 @@ func PaymentMiddleware(cfg Config) func(http.Handler) http.Handler {
 			settleResp, err := client.Settle(&payload, &requirements)
 			if err != nil || !settleResp.Success {
 				// 8. Settlement failed — return 402
-				writePaymentRequired(w, r, requirements)
+				writePaymentRequired(w, r, requirements, routeCfg)
 				return
 			}
 
@@ -149,15 +147,21 @@ func PaymentMiddleware(cfg Config) func(http.Handler) http.Handler {
 }
 
 // writePaymentRequired writes a 402 response with the payment-required header and JSON body.
-func writePaymentRequired(w http.ResponseWriter, r *http.Request, requirements types.PaymentRequirements) {
+func writePaymentRequired(w http.ResponseWriter, r *http.Request, requirements types.PaymentRequirements, routeCfg RouteConfig) {
+	// For the 402 response, include resource/description/mimeType
+	acceptsReq := requirements
+	acceptsReq.Resource = r.URL.Path
+	acceptsReq.Description = routeCfg.Description
+	acceptsReq.MimeType = routeCfg.MimeType
+
 	pr := types.PaymentRequired{
 		X402Version: 2,
 		Resource: types.ResourceInfo{
 			URL:         r.URL.Path,
-			Description: requirements.Description,
-			MimeType:    requirements.MimeType,
+			Description: routeCfg.Description,
+			MimeType:    routeCfg.MimeType,
 		},
-		Accepts: []types.PaymentRequirements{requirements},
+		Accepts: []types.PaymentRequirements{acceptsReq},
 	}
 
 	prJSON, _ := json.Marshal(pr)
