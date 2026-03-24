@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/x402-stacks/x402-stacks-go/stackstx"
-	"github.com/x402-stacks/x402-stacks-go/types"
+	"github.com/x402-stacks/x402-stacks-go/v2/stackstx"
+	"github.com/x402-stacks/x402-stacks-go/v2/types"
 )
 
 // decodePaymentRequired decodes a base64-encoded payment-required header

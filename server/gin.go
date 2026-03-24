@@ -6,8 +6,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/x402-stacks/x402-stacks-go/facilitator"
-	"github.com/x402-stacks/x402-stacks-go/types"
+	"github.com/x402-stacks/x402-stacks-go/v2/facilitator"
+	"github.com/x402-stacks/x402-stacks-go/v2/types"
 )
 
 const ginPaymentKey = "x402Payment"
