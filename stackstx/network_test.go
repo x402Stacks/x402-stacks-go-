@@ -79,3 +79,95 @@ func TestFetchEstimatedFeeFallback(t *testing.T) {
 		t.Fatalf("FetchEstimatedFee fallback = %d, want 200", fee)
 	}
 }
+
+func TestFetchEstimatedFeeE_Success(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v2/fees/transfer" {
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+		_, _ = w.Write([]byte("2\n"))
+	}))
+	defer srv.Close()
+
+	rate, err := FetchEstimatedFeeE(srv.URL)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if rate != 2 {
+		t.Fatalf("expected rate 2, got %d", rate)
+	}
+}
+
+func TestFetchEstimatedFeeE_ErrorOnBadStatus(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer srv.Close()
+
+	if _, err := FetchEstimatedFeeE(srv.URL); err == nil {
+		t.Fatal("expected error on 500 response, got nil")
+	}
+}
+
+func TestFetchEstimatedFeeE_ErrorOnGarbageBody(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"nonce": 0}`)) // what a wrong/mock endpoint returns
+	}))
+	defer srv.Close()
+
+	if _, err := FetchEstimatedFeeE(srv.URL); err == nil {
+		t.Fatal("expected parse error on JSON body, got nil")
+	}
+}
+
+func TestPendingChainDepth_ComputesDepth(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		want := "/extended/v1/address/SPTEST/nonces"
+		if r.URL.Path != want {
+			t.Errorf("expected path %s, got %s", want, r.URL.Path)
+		}
+		// Real shape from api.mainnet.hiro.so during the 2026-07-08 incident.
+		_, _ = w.Write([]byte(`{"last_mempool_tx_nonce":6638,"last_executed_tx_nonce":6611,"possible_next_nonce":6639,"detected_missing_nonces":[],"detected_mempool_nonces":[]}`))
+	}))
+	defer srv.Close()
+
+	if depth := PendingChainDepth("SPTEST", srv.URL); depth != 27 {
+		t.Fatalf("expected depth 27, got %d", depth)
+	}
+}
+
+func TestPendingChainDepth_ZeroWhenNoMempoolTxs(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Hiro returns null for last_mempool_tx_nonce when nothing is pending.
+		_, _ = w.Write([]byte(`{"last_mempool_tx_nonce":null,"last_executed_tx_nonce":100,"possible_next_nonce":101}`))
+	}))
+	defer srv.Close()
+
+	if depth := PendingChainDepth("SPTEST", srv.URL); depth != 0 {
+		t.Fatalf("expected depth 0, got %d", depth)
+	}
+}
+
+func TestPendingChainDepth_ZeroOnEndpointFailure(t *testing.T) {
+	// Depth check is advisory: an unreachable/broken extended API must not
+	// block payments, so all failures degrade to depth 0.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	if depth := PendingChainDepth("SPTEST", srv.URL); depth != 0 {
+		t.Fatalf("expected depth 0 on failure, got %d", depth)
+	}
+}
+
+func TestPendingChainDepth_ZeroOnGarbageBody(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"nonce": 0}`)) // shape of the client tests' catch-all mock
+	}))
+	defer srv.Close()
+
+	if depth := PendingChainDepth("SPTEST", srv.URL); depth != 0 {
+		t.Fatalf("expected depth 0 on unrelated JSON, got %d", depth)
+	}
+}
