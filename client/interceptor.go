@@ -64,7 +64,7 @@ func signPayment(account *StacksAccount, requirements *types.PaymentRequirements
 		return "", fmt.Errorf("signPayment: fetch nonce: %w", err)
 	}
 
-	var fee uint64 = 200
+	fee := estimatePaymentFee(apiURL)
 
 	var txHex string
 
