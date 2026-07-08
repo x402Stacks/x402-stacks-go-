@@ -59,6 +59,17 @@ func signPayment(account *StacksAccount, requirements *types.PaymentRequirements
 		apiURL = stackstx.APIEndpoint(v1Network)
 	}
 
+	// Stacks nodes reject broadcasts once an account chains ~25 unconfirmed
+	// txs in the mempool ("TooMuchChaining"). Refuse early with an actionable
+	// error instead of stacking another doomed nonce, which is how the payer
+	// wallet wedged itself in the 2026-07-08 mainnet incident.
+	const maxPendingChain = 20
+	if depth := stackstx.PendingChainDepth(account.Address, apiURL); depth >= maxPendingChain {
+		return "", fmt.Errorf(
+			"signPayment: payer %s has %d unconfirmed transactions chained in the mempool (limit %d); wait for confirmations or fee-bump the pending transactions before paying again",
+			account.Address, depth, maxPendingChain)
+	}
+
 	nonce, err := stackstx.FetchAccountNonce(account.Address, apiURL)
 	if err != nil {
 		return "", fmt.Errorf("signPayment: fetch nonce: %w", err)

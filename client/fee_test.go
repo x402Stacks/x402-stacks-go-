@@ -134,3 +134,73 @@ func TestSignPayment_SignsWithDynamicFee(t *testing.T) {
 		t.Fatalf("expected dynamic fee %d in signed tx, got %d", 50*estimatedTxSizeBytes, fee)
 	}
 }
+
+func TestSignPayment_RefusesWhenChainTooDeep(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/extended/v1/address/"):
+			// 20 pending: exactly at the guard threshold.
+			_, _ = w.Write([]byte(`{"last_mempool_tx_nonce":6638,"last_executed_tx_nonce":6618}`))
+		case strings.HasPrefix(r.URL.Path, "/v2/accounts/"):
+			_, _ = w.Write([]byte(`{"nonce": 6639}`))
+		case r.URL.Path == "/v2/fees/transfer":
+			_, _ = w.Write([]byte("2"))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	account, err := PrivateKeyToAccount(
+		"edf9aee84d9b7abc145504dde6726c64f369d37ee34ced614f76c2dcb7004497",
+		types.NetworkTestnet)
+	if err != nil {
+		t.Fatalf("PrivateKeyToAccount: %v", err)
+	}
+	account.apiBaseURL = srv.URL
+
+	_, err = signPayment(account, &types.PaymentRequirements{
+		Scheme: "exact", Network: types.NetworkTestnet,
+		Amount: "10", Asset: "STX",
+		PayTo: "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM",
+	})
+	if err == nil {
+		t.Fatal("expected refusal when chain depth >= 20, got nil error")
+	}
+	if !strings.Contains(err.Error(), "unconfirmed") {
+		t.Fatalf("error should mention unconfirmed chain, got: %v", err)
+	}
+}
+
+func TestSignPayment_AllowsWhenChainShallow(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/extended/v1/address/"):
+			// 19 pending: one below the threshold — must still sign.
+			_, _ = w.Write([]byte(`{"last_mempool_tx_nonce":6637,"last_executed_tx_nonce":6618}`))
+		case strings.HasPrefix(r.URL.Path, "/v2/accounts/"):
+			_, _ = w.Write([]byte(`{"nonce": 6638}`))
+		case r.URL.Path == "/v2/fees/transfer":
+			_, _ = w.Write([]byte("2"))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	account, err := PrivateKeyToAccount(
+		"edf9aee84d9b7abc145504dde6726c64f369d37ee34ced614f76c2dcb7004497",
+		types.NetworkTestnet)
+	if err != nil {
+		t.Fatalf("PrivateKeyToAccount: %v", err)
+	}
+	account.apiBaseURL = srv.URL
+
+	if _, err := signPayment(account, &types.PaymentRequirements{
+		Scheme: "exact", Network: types.NetworkTestnet,
+		Amount: "10", Asset: "STX",
+		PayTo: "ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM",
+	}); err != nil {
+		t.Fatalf("expected signing to proceed at depth 19, got: %v", err)
+	}
+}
